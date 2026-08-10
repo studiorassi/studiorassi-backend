@@ -539,74 +539,192 @@ app.post('/api/auth/downloads', async (req, res) => {
 });
 
 // ============================================================
-// 8. ROTAS DE GALERIA
+// 8. ROTAS DE GALERIA - COM PAGINAÇÃO CORRIGIDA
 // ============================================================
+
+// 🔥 ROTA LISTAR FOTOS - COM PAGINAÇÃO COMPLETA
 app.get('/api/gallery/list/:folder', async (req, res) => {
   const { folder } = req.params;
   const bucketName = BUCKET_NAME;
   
   try {
-    const params = {
-      Bucket: bucketName,
-      Prefix: folder + '/',
-      Delimiter: '/'
-    };
+    let allFiles = [];
+    let continuationToken = null;
+    let isTruncated = true;
     
-    const data = await s3.listObjectsV2(params).promise();
-    const files = (data.Contents || [])
-      .filter(item => item.Key !== folder + '/')
-      .map(item => ({
-        filename: item.Key.replace(folder + '/', ''),
-        size: item.Size,
-        lastModified: item.LastModified
-      }));
+    console.log(`📁 Iniciando listagem da pasta: ${folder}`);
+    
+    // Loop para buscar todas as páginas
+    while (isTruncated) {
+      const params = {
+        Bucket: bucketName,
+        Prefix: folder + '/',
+        Delimiter: '/',
+        MaxKeys: 1000 // Máximo permitido por vez
+      };
+      
+      if (continuationToken) {
+        params.ContinuationToken = continuationToken;
+      }
+      
+      const data = await s3.listObjectsV2(params).promise();
+      
+      // Filtra os arquivos (ignora a pasta raiz)
+      const files = (data.Contents || [])
+        .filter(item => item.Key !== folder + '/')
+        .map(item => ({
+          filename: item.Key.replace(folder + '/', ''),
+          size: item.Size,
+          lastModified: item.LastModified
+        }));
+      
+      allFiles = allFiles.concat(files);
+      
+      isTruncated = data.IsTruncated || false;
+      continuationToken = data.NextContinuationToken || null;
+      
+      console.log(`   📄 Página atual: ${files.length} arquivos, total até agora: ${allFiles.length}`);
+    }
+    
+    console.log(`✅ Listagem COMPLETA da pasta "${folder}": ${allFiles.length} arquivos encontrados`);
     
     return res.json({
       success: true,
       folder: folder,
-      count: files.length,
-      files: files
+      count: allFiles.length,
+      files: allFiles
     });
     
   } catch (error) {
     console.error(`❌ Erro ao listar arquivos da pasta ${folder}:`, error);
-    return res.status(500).json({ success: false, message: 'Erro ao listar arquivos.' });
+    return res.status(500).json({
+      success: false,
+      message: 'Erro ao listar arquivos.'
+    });
   }
 });
 
+// 🔥 ROTA LISTAR VÍDEOS - COM PAGINAÇÃO COMPLETA
+app.get('/api/gallery/list/videos', async (req, res) => {
+  const folder = 'videos';
+  const bucketName = BUCKET_NAME;
+  
+  try {
+    let allFiles = [];
+    let continuationToken = null;
+    let isTruncated = true;
+    
+    console.log(`📁 Iniciando listagem da pasta: ${folder}`);
+    
+    while (isTruncated) {
+      const params = {
+        Bucket: bucketName,
+        Prefix: folder + '/',
+        Delimiter: '/',
+        MaxKeys: 1000
+      };
+      
+      if (continuationToken) {
+        params.ContinuationToken = continuationToken;
+      }
+      
+      const data = await s3.listObjectsV2(params).promise();
+      
+      const files = (data.Contents || [])
+        .filter(item => item.Key !== folder + '/')
+        .map(item => ({
+          filename: item.Key.replace(folder + '/', ''),
+          size: item.Size,
+          lastModified: item.LastModified
+        }));
+      
+      allFiles = allFiles.concat(files);
+      
+      isTruncated = data.IsTruncated || false;
+      continuationToken = data.NextContinuationToken || null;
+      
+      console.log(`   📄 Página atual: ${files.length} arquivos, total até agora: ${allFiles.length}`);
+    }
+    
+    console.log(`✅ Listagem COMPLETA da pasta "${folder}": ${allFiles.length} vídeos encontrados`);
+    
+    return res.json({
+      success: true,
+      folder: folder,
+      count: allFiles.length,
+      files: allFiles
+    });
+    
+  } catch (error) {
+    console.error(`❌ Erro ao listar vídeos:`, error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro ao listar vídeos.'
+    });
+  }
+});
+
+// ROTA LISTAR FORNECEDOR - COM PAGINAÇÃO COMPLETA
 app.get('/api/gallery/list/fornecedor/:folder', async (req, res) => {
   const { folder } = req.params;
   const bucketName = BUCKET_FORNECEDOR;
   
   try {
-    const params = {
-      Bucket: bucketName,
-      Prefix: folder + '/',
-      Delimiter: '/'
-    };
+    let allFiles = [];
+    let continuationToken = null;
+    let isTruncated = true;
     
-    const data = await s3.listObjectsV2(params).promise();
-    const files = (data.Contents || [])
-      .filter(item => item.Key !== folder + '/')
-      .map(item => ({
-        filename: item.Key.replace(folder + '/', ''),
-        size: item.Size,
-        lastModified: item.LastModified
-      }));
+    console.log(`📁 Iniciando listagem da pasta fornecedor: ${folder}`);
+    
+    while (isTruncated) {
+      const params = {
+        Bucket: bucketName,
+        Prefix: folder + '/',
+        Delimiter: '/',
+        MaxKeys: 1000
+      };
+      
+      if (continuationToken) {
+        params.ContinuationToken = continuationToken;
+      }
+      
+      const data = await s3.listObjectsV2(params).promise();
+      
+      const files = (data.Contents || [])
+        .filter(item => item.Key !== folder + '/')
+        .map(item => ({
+          filename: item.Key.replace(folder + '/', ''),
+          size: item.Size,
+          lastModified: item.LastModified
+        }));
+      
+      allFiles = allFiles.concat(files);
+      
+      isTruncated = data.IsTruncated || false;
+      continuationToken = data.NextContinuationToken || null;
+      
+      console.log(`   📄 Página atual: ${files.length} arquivos, total até agora: ${allFiles.length}`);
+    }
+    
+    console.log(`✅ Listagem COMPLETA da pasta fornecedor/${folder}: ${allFiles.length} arquivos encontrados`);
     
     return res.json({
       success: true,
       folder: folder,
-      count: files.length,
-      files: files
+      count: allFiles.length,
+      files: allFiles
     });
     
   } catch (error) {
     console.error(`❌ Erro ao listar arquivos da pasta ${folder}:`, error);
-    return res.status(500).json({ success: false, message: 'Erro ao listar arquivos.' });
+    return res.status(500).json({
+      success: false,
+      message: 'Erro ao listar arquivos.'
+    });
   }
 });
 
+// ROTA VIEW - IMAGENS
 app.get('/api/gallery/view/*', (req, res) => {
   const filePath = req.params[0];
   
@@ -624,6 +742,7 @@ app.get('/api/gallery/view/*', (req, res) => {
   }
 });
 
+// ROTA VIEW - FORNECEDOR
 app.get('/api/gallery/view/fornecedor/:folder/*', (req, res) => {
   const { folder } = req.params;
   const filePath = req.params[0];
@@ -645,6 +764,7 @@ app.get('/api/gallery/view/fornecedor/:folder/*', (req, res) => {
   }
 });
 
+// ROTA THUMBNAIL - FORNECEDOR
 app.get('/api/gallery/thumbnail/fornecedor/:folder/:filename', async (req, res) => {
   const { folder, filename } = req.params;
   const bucketName = BUCKET_FORNECEDOR;
@@ -687,6 +807,7 @@ app.get('/api/gallery/thumbnail/fornecedor/:folder/:filename', async (req, res) 
   }
 });
 
+// ROTA DOWNLOAD
 app.post('/api/gallery/download', async (req, res) => {
   const { imageKeys } = req.body;
   
