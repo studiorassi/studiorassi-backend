@@ -6,9 +6,9 @@
 
 const CLIENTES = {
   // Login do cliente
-  'lucille_e_edson': {
-    senha: '072026_l&e',      // A senha exata que você quiser
-    creditosIniciais: 30      // Quantos créditos ele começa
+  'cat_niver_faz1': {
+    senha: 'princesinhacat',      // A senha exata que você quiser
+    creditosIniciais: 100      // Quantos créditos ele começa
   },
   
   // Exemplo de como adicionar um próximo cliente depois:
